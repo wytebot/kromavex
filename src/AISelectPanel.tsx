@@ -4,7 +4,6 @@ import type { ProviderId,ProviderConfig } from './imageGen';
 
 type Props={image:string|null;provider:ProviderId;config:ProviderConfig;onResult:(dataUrl:string,prompt:string)=>void;onNotice:(s:string)=>void};
 const readData=(file:File)=>new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('Could not read file'));r.readAsDataURL(file);});
-const readData=(file:File)=>new Promise<string>((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=()=>reject(new Error('Could not read file'));r.readAsDataURL(file);});
 const loadImg=(src:string)=>new Promise<HTMLImageElement>((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('Could not decode image'));im.src=src;});
 const blobFromData=(url:string)=>{const [head,b64]=url.split(',');const mime=head.match(/data:(.*?);/)?.[1]||'image/png';const raw=atob(b64);const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return new Blob([bytes],{type:mime});};
 async function prepare(src:string){const im=await loadImg(src);const scale=Math.min(1,1024/Math.max(im.naturalWidth,im.naturalHeight));const w=Math.max(1,Math.round(im.naturalWidth*scale)),h=Math.max(1,Math.round(im.naturalHeight*scale));const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d')!.drawImage(im,0,0,w,h);return {data:c.toDataURL('image/png'),w,h};}
