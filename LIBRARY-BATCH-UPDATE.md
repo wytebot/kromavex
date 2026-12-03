@@ -23,3 +23,14 @@
 - TypeScript/TSX transpilation completed without syntax diagnostics.
 - ZIP archive integrity was checked after packaging.
 - Full `npm run typecheck` / production build and browser/device visual tests remain unverified in this environment because the project dependencies are not installed. Run `npm install` and `npm run build` in a network-enabled environment before deployment.
+
+
+## Real photo sample pack
+
+- `public/library-samples/beach.webp`
+- `public/library-samples/burger.webp`
+- `public/library-samples/cafe.webp`
+- `public/library-samples/mountain.webp`
+- `public/library-samples/cat.webp`
+
+The images are bundled locally and rotated deterministically through library cards. Card overlays and CSS image treatments are applied above the actual photographs. These are preview assets and are not automatically inserted into user projects.
