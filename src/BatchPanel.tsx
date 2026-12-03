@@ -199,13 +199,11 @@ export default function BatchPanel() {
     <div className={'panel batch' + (over ? ' over' : '')}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) void addFiles(e.dataTransfer.files); }}>
-      <div className="panel-head"><h3>Batch export <small>on-device</small></h3>
-        <button className="secondary" disabled={busy} onClick={() => fileRef.current?.click()}><ImagePlus size={16} /> Add photos</button></div>
+      {items.length > 0 && <button className="secondary wide" disabled={busy} onClick={() => fileRef.current?.click()}><ImagePlus size={16} /> Add photos</button>}
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ''; }} />
-      <p className="hint">Resize and convert many photos at once, then save them as one ZIP. Nothing is uploaded and it works offline.</p>
 
       {!items.length ? (
-        <button className="empty batch-empty" onClick={() => fileRef.current?.click()}><ImagePlus size={32} /><b>Add or drop photos</b><span>Up to {MAX_ITEMS} images · PNG, JPEG, WebP and more</span></button>
+        <button className="empty-add" onClick={() => fileRef.current?.click()}><ImagePlus size={22} /><span>Add photos</span></button>
       ) : (
         <>
           <div className="batch-bar"><b>{items.length} photo{items.length > 1 ? 's' : ''}</b><button disabled={busy} onClick={() => setItems([])}>Clear all</button></div>
@@ -237,7 +235,7 @@ export default function BatchPanel() {
           <option value="original">Keep original</option><option value="image/jpeg">JPEG</option><option value="image/webp">WebP</option><option value="image/png">PNG</option></select></label>
         <label>File name ending<input value={suffix} disabled={busy} onChange={(e) => setSuffix(e.target.value)} placeholder="-{w}x{h}" /></label>
       </div>
-      {fmt !== 'image/png' && <label className="range-row"><span>Quality</span><input type="range" min="40" max="100" value={quality} onChange={(e) => setQuality(Number(e.target.value))} /><b>{quality}</b></label>}
+      {fmt !== 'image/png' && <label className="range-row"><span>Quality</span><b>{quality}</b><input type="range" min="40" max="100" value={quality} onChange={(e) => setQuality(Number(e.target.value))} /></label>}
 
       {busy && <div className="batch-progress"><div style={{ width: pctDone + '%' }} /></div>}
       <div className="batch-actions">
