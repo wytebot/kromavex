@@ -1,7 +1,7 @@
 {
   "name": "KromaVex",
   "short_name": "KromaVex",
-  "description": "Private, offline-ready photo studio. No account needed.",
+  "description": "Offline-ready photo studio with optional premium features.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

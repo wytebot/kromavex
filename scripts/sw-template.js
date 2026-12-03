@@ -20,7 +20,9 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const r = e.request;
-  if (r.method !== 'GET' || new URL(r.url).origin !== location.origin) return;
+  const url = new URL(r.url);
+  // Never cache authenticated or user-specific API responses (usage, billing, subscription state).
+  if (r.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
   if (r.mode === 'navigate') {
     // App shell: serve the cached page instantly, refresh it in the background.
     e.respondWith((async () => {

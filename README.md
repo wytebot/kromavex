@@ -7,12 +7,12 @@ npm install
 npm run dev
 ```
 
-`npm run build` first runs `npm run fonts` (needs network on the build machine; it skips files already present and never fails the build), then type-checks and builds `dist/`. Deploy `dist/` to Vercel or any static host.
+`npm run build` first runs `npm run fonts` (uses the network to fetch optional fonts, skips existing files, and falls back to system fonts when a download fails), then type-checks and builds `dist/`. Deploy `dist/` to Vercel or any static host.
 
 ## Local editing and online integrations
 
-- Ordinary image import, composition, editing, project files, and export remain local-first. AI region editing, AI segmentation, billing, and subscription status require an internet connection and the configured Vercel API routes. Firebase anonymous authentication is used to identify requests; enable Anonymous sign-in in Firebase Authentication.
-- The service worker (`dist/sw.js`, generated at build time) caches the app shell for offline use. The online AI and billing routes are unavailable offline; local editing and export remain available.
+- Ordinary image import, composition, editing, project files, and export remain local-first. BYOK image generation/edit requests go directly from the browser to the selected AI provider. Billing, usage checks, and subscription status require an internet connection, Google sign-in, the Vercel API routes, and configured Firebase Admin/Firestore credentials.
+- The service worker (`dist/sw.js`, generated at build time) caches static app assets for offline use. It explicitly bypasses `/api/` routes so authenticated usage, billing, and subscription responses are never stored in the shared Cache Storage. The online AI and billing routes are unavailable offline; local editing and export remain available.
 - Service workers only run in production over HTTPS (or localhost): use `npm run build && npm run preview` to test offline mode.
 - Text-to-image generation in AI Chat still uses the configured BYOK providers directly from the browser, as described below.
 
@@ -29,46 +29,21 @@ Keys are created on each provider's own site and pasted into AI Chat → "Image 
 | Together AI | https://api.together.ai/settings/api-keys |
 | Custom | your OpenAI-compatible host's dashboard |
 
-## Roadmap: features to beat mainstream editors
+## Professional editor implementation
 
-1. **Auto enhance (done)** — one tap, fully on-device: analyses levels, white balance and colour richness and sets editable sliders. Undoable; no upload.
-2. **Before/after split slider and live histogram with clipping warnings (done)** — drag across the canvas to compare the original with your edits; the Adjust tab shows an RGB histogram and the % of clipped highlights/shadows.
-3. **Curves (RGB + per-channel) and per-colour HSL mixer (done)** — monotone-cubic curves with presets, and an 8-band hue/saturation/luminance mixer; both non-destructive and saved in project files.
-4. Offline background removal (needs a bundled on-device model).
-5. Batch export / resize of many photos at once.
-6. Freeform crop with straighten grid.
+This build now consolidates the editor into a responsive workspace: a central canvas, left tool rail and right inspector on desktop; a compact bottom rail and inspector sheet on mobile. The More panel contains secondary tools so the canvas stays clear.
 
-## Implemented in this build
+Implemented controls include RGB/channel curves, HSL bands, three-way shadow/midtone/highlight tint grading, imported 3D .cube LUTs, tonal controls, adjustment layers, editable paint masks, brush hardness/opacity/flow, canvas blend modes, logical collapsible groups, layer transforms, text alignment/gradient/outline, session font import, adjustable effects, perspective correction, before/after comparison, project JSON, batch resizing, and PNG/JPEG/WebP/TIFF export.
 
-- Local image import and multi-layer image/text/sticker composition.
-- Layer visibility, delete, duplicate, lock/unlock, opacity, scale, rotation, flip and pointer-drag positioning.
-- Non-destructive brightness, contrast, saturation, exposure approximation, temperature/tint (per-channel colour balance), Auto enhance, highlights/shadows approximation, blur, vignette and a 3×3 convolution-based sharpening pass. Local dodge, burn, blur, sharpen, red-eye reduction, skin-softening, clone stamp and healing brushes are also available.
-- 150 filter presets. Presets use deterministic tonal recipes; they are not 150 individually hand-tuned LUTs or professional colour profiles.
-- 150 effect presets. Effects map to browser-canvas overlay/texture treatments and may also apply tone adjustments. This is a lightweight compositor, not a full GPU effect engine; some named treatments share rendering families.
-- 150 stickers in each of six categories: Popular, Social, Reactions, Chat, Emojis and Shapes. These are text/emoji sticker layers, not an external vector sticker pack.
-- 150 font-family choices across Sans serif, Serif, Display, Script and Monospace categories. About 107 are open-source Google families that `npm run fonts` downloads into `public/fonts` (latin subset, regular weight, Fontsource via jsDelivr) and declares in `src/fonts.css`; the app marks these with • and loads them before drawing text so previews and exports use them. The remaining choices (Arial, Georgia, Impact, etc.) are proprietary/system fonts that cannot be bundled and still depend on the device.
-- 100 categorized text-layout starters. Selecting one adds editable headline and subtitle layers; it is not a fully art-directed template with custom graphics.
-- Pixel Converter: exact target width/height resizing, optional aspect-ratio lock, contain/cover/stretch modes, PNG/JPEG/WebP output, and browser-side high-quality resampling. Example: 500 × 420 → 450 × 230.
-- Non-destructive center crop presets for common aspect ratios, included in preview and export. Four-corner perspective correction (non-destructive, drag handles then Apply) and a ±15° straighten slider with auto-zoom are available. Freeform crop handles and live straighten grid guides are not implemented.
-- Circular erase-stroke masking, brush size, clear mask and source preservation in the project model. Brush strokes are stored in stage coordinates and mapped through the layer's position, scale, rotation and flips at render time.
-- Undo/redo for standard edits, editable project JSON save/open with embedded data-URL image sources.
-- PNG/JPEG/WebP export. PNG is lossless; JPEG/WebP use the selected encoder quality. High-quality mode renders the 4:3 editor composition up to 4× stage resolution, scaling against the imported image dimensions. It cannot restore detail absent from the source image and does not preserve every source aspect ratio as the composition stage is fixed at 4:3.
-- Responsive dark editing workspace with horizontal tool navigation and a layer timeline inspired by mobile video editors.
+The BYOK agent now supports specialist guidance for creative direction, retouching, colour, compositing, restoration, graphic design and product photography. It receives a reduced-size preview of the current canvas when the attempted reasoning model supports vision, validates a bounded operation plan, and inserts generative image-edit results as separate layers so the source remains available.
 
-## Not implemented / limitations
-
-- This is not a production-complete CapCut replacement. AI chat only recognizes a few local adjustment commands. Text-to-image generation with your own keys is available from the AI Chat tab (OpenAI, Google Gemini, OpenRouter, xAI Grok, Together AI, or any OpenAI-compatible endpoint) and adds the result as a new layer. OpenRouter gives one key access to many other image models (FLUX, Seedream, Recraft, etc.). Auto mode is a rule-based router (`src/imageGen.ts`): it tries your configured providers in your priority order, puts OpenAI/Gemini first when the prompt asks for legible text, falls back when a provider fails (auth, quota/rate limit, outage, timeout, CORS), and tries recently failed providers last for a few minutes. It never retries a content-policy refusal on another provider. It does not benchmark providers or pick by price; the order is yours. Generative fill, object removal, background removal, image-to-image/provider-backed edits of existing layers and Stability AI are not implemented.
-- Clone stamp and healing brush are implemented as browser-side source-sampling brushes (aligned offset, feathered edge). Healing matches the average tone of the target to the copied texture; it is not gradient-domain/Poisson blending or content-aware fill. Strokes sample the original (pre-retouch) pixels, so a stroke cannot clone from an earlier clone.
-- Crop supports center aspect-ratio presets only; freeform crop handles and arbitrary canvas resize are not implemented. Perspective correction is a manual four-corner projective warp (bilinear resampling, source capped at 4096 px per side for the warp) with no automatic edge/horizon detection or lens-distortion correction. Changing the crop resets perspective. Brush strokes are stored in stage space, so editing perspective or straighten after retouching can shift existing strokes relative to the picture.
-- Filters/effects are browser-canvas approximations, not 100 separate professional-grade algorithms. Some tonal controls are approximations rather than RAW colour science. System font choices may fall back if not installed. Bundled fonts only cover latin glyphs and weight 400 (no bold/italic files), and are downloaded by `npm run fonts` (run automatically before every `npm run build`); if that step could not reach the network, the app falls back to system fonts.
-- Mask painting is a simple circular erase-stroke mask, not a full professional mask/feather/selection engine. Mask coordinates are stored relative to the preview stage.
-- High-quality export is a high-resolution canvas render (up to 4× the 1200 × 900 editor stage), not native RAW processing or guaranteed full source-pixel preservation for every mixed-aspect composition.
-- Projects are stored/exported as JSON files by the user; no cloud storage or account sync is configured. Large projects may exceed browser memory limits.
-- No payment system, subscription enforcement, cloud storage, analytics or server backend is configured.
+**Important:** this is a more capable browser editor, not yet a full Photoshop/Lightroom/Capture One replacement. See [PROFESSIONAL-TOOLS-STATUS.md](./PROFESSIONAL-TOOLS-STATUS.md) for the exact wired/partial/unimplemented list and release blockers. In particular, full RAW/PSD workflows, ICC colour management, frequency separation, liquify, automatic semantic segmentation, full colour wheels, nested groups, and text-on-path are not implemented; no placeholder controls are presented for them.
 
 ## Privacy
 
-Image import, composition, project files and exports are handled in the browser. The current MVP does not send images to KromaVex servers. If you use the optional image-generation panel, your prompt is sent directly from your browser to the provider that serves it, using your own API key; nothing goes through KromaVex servers, and your photos are never uploaded for generation. Keys are held in memory only, never written to project files or browser storage, but a browser-only app cannot hide them from dev tools or extensions, so use restricted, low-limit keys. Providers may reject browser (CORS) requests; model names change often, so every model field is editable. The provider adapters and router were written from the providers' documentation and tested with mocked responses (request shapes, fallback, cooldown, policy stop, cancel); they have not been run against live provider accounts in this build.
+Image import, local composition, retouching and project editing run in the browser. The secure export workflow sends the rendered image to KromaVex `/api/export` so the server can enforce watermark/clean-export entitlements and generate TIFF where requested; the endpoint processes the image in memory and does not persist it. Direct server export requests are limited to 2.8 MB, so large exports may need to use the local supported path or await a future object-storage upload workflow.
+
+When AI planning or image editing is used, the current canvas preview or selected image is sent directly from the browser to the provider(s) attempted by the user's configured BYOK routing, using the user's key. KromaVex does not proxy the AI request or pay the provider's usage charges. Provider privacy, retention, CORS, model capability and billing terms apply. API keys are held in memory by this client and are not written into project files or browser storage by the AI editor.
 
 ## BYOK AI image editing and billing backend (Vercel)
 
@@ -81,19 +56,54 @@ Selection is painted locally over the image or supplied as a PNG mask. The edito
 - `FIREBASE_SERVICE_ACCOUNT_JSON` — Firebase Admin service account JSON (server-only; keep it private).
 - `FLW_CLIENT_ID` and `FLW_CLIENT_SECRET` — Flutterwave V4 OAuth credentials, server-only.
 - `FLW_ENV` — `sandbox` or `live`.
-- `APP_ORIGIN` — optional canonical app origin used for payment return URLs.
+- `APP_ORIGIN` — required canonical HTTPS origin used for payment return URLs; checkout fails closed when missing or invalid.
 - `VITE_FLW_ENCRYPTION_KEY` — Flutterwave's AES-GCM card-field encryption key, used only in the client to encrypt card fields before transmission. It is not the Flutterwave API client secret.
 
 No `OPENAI_API_KEY`, `OPENAI_IMAGE_EDIT_MODEL`, `SEGMENTATION_API_URL`, or `SEGMENTATION_API_KEY` is required.
 
 ### Flutterwave V4 behavior
 
-The checkout is non-recurring: `$1.99 / 7 days`, `$4 / 30 days`, `$45 / 365 days`. It encrypts card number, expiry, CVV, and PIN in the browser before sending only encrypted fields to the server. OTP and PIN authorization are handled as bank/processor challenges; raw PINs are never sent to the backend. Payment is granted only after the server retrieves the V4 charge and checks successful status, reference, currency, and amount. Firestore stores the payment and expiry. Configure Firestore access for the Admin service account. This integration must be tested in Flutterwave sandbox before live credentials are used.
+The checkout is non-recurring: `$1.99 / 7 days`, `$4 / 30 days`, `$45 / 365 days`. It encrypts card number, expiry, CVV, and PIN in the browser before sending only encrypted fields to the server. OTP and PIN authorization are handled as bank/processor challenges; raw PINs are never sent to the backend. Payment is granted only after the server retrieves the V4 charge and checks successful status, exact amount, currency, reference, and charge ID. Subscription activation is transactionally idempotent: re-verifying one payment cannot extend the subscription repeatedly. Firestore stores the payment and expiry. Configure Firestore access for the Admin service account. This integration must be tested in Flutterwave sandbox before live credentials are used.
 
 ### Important integration boundaries
 
 - AI image-edit requests use the user's configured BYOK key and are sent directly to the selected provider. KromaVex does not pay for or proxy these AI requests.
 - Local painted masks and uploaded PNG masks are supported; automatic semantic segmentation is not bundled.
-- The current app's premium feature gating/free-use counters are not comprehensively connected to the subscription record yet. The billing API exposes active subscription status at `GET /api/billing/status`; connect that status to premium tool/export gates before charging real users.
+- Premium tool/free-use checks call the authenticated `/api/usage` endpoint. The export endpoint applies the watermark and clean-export entitlement on the server. Editing and composition still run in the browser, so this is not a trusted server-side project renderer; do not rely on client-side visual locks to protect premium editing tools.
 - AI images are resized to 1024 px on the client to reduce data use.
 - Run `npm install` and `npm run build`, then test AI provider CORS/edit support and every payment authorization branch in Flutterwave sandbox before deploying live.
+
+## Google sign-in and server-authoritative Pro access
+
+KromaVex remains usable for local editing without an account. Google sign-in is requested only when a user tries to consume a premium allowance or open checkout. Firebase Auth must have the Google provider enabled, and the deployed domain must be listed under Firebase Authentication → Settings → Authorized domains. Existing anonymous Firebase sessions are upgraded by linking Google when possible; if the Google account already belongs to another Firebase user, the app signs into that account instead.
+
+Premium subscription status and the distinct-item free-use ledger are checked by the authenticated `/api/usage` endpoint and stored in Firestore. The browser no longer grants premium access from a locally cached entitlement or falls back to a client-side usage counter when the API is unavailable. The Firestore payment-verification transaction prevents duplicate subscription grants for the same payment reference. The server accepts only Google-authenticated Firebase ID tokens for billing and usage endpoints. Keep `FIREBASE_SERVICE_ACCOUNT_JSON`, Flutterwave client credentials, and `APP_ORIGIN` in server environment variables; do not expose service-account or Flutterwave client secrets in frontend variables.
+
+The editor's sample tiles use seeded random photo samples with a generated SVG fallback when the sample image host is offline. Added assets include 50 additional entries for filters, effects, templates, and fonts, plus 50 additional stickers in each sticker category. Canvas touch gestures support selecting a visible layer by tapping it, dragging to move, and two-finger pinch to scale and reposition.
+
+## Secure server-side export
+
+All editor exports are posted to `/api/export`. The server decodes and re-encodes the image with Sharp. Non-premium exports receive a server-applied KromaVex watermark; a modified browser client cannot request a clean export without a verified Google Firebase ID token and server-side allowance. Signed-in free accounts receive up to five clean exports per rolling 24-hour window; active subscriptions receive clean exports while the subscription is valid. Export source images are processed in memory and are not persisted by this endpoint. The endpoint rejects direct request uploads over 2.8 MB (the safe ceiling for Vercel's serverless request-body limit) and images over 16,000 px per side / 50 megapixels. Deployments must include the `sharp` dependency and enough Vercel function memory for the largest supported export.
+
+## Native Android setup
+
+This repository now includes Capacitor configuration and native Google authentication wiring. Generate the Android platform after installing dependencies:
+
+```bash
+npm install
+npm run build
+npm run android:setup
+```
+
+Then add your Firebase Android configuration at `android/app/google-services.json`, enable Google as a Firebase Authentication provider, and register the Android package `com.kromavex.editor` with the debug, upload, and Play App Signing SHA-1/SHA-256 fingerprints. Ensure the Android OAuth client is created in the same Firebase/Google Cloud project. Open Android Studio with `npm run android:open`, build a debug APK, and test sign-in, billing return flows, file selection, downloads, gestures, app background/restore, and back navigation on physical devices. Never commit `google-services.json` or signing keys.
+
+The Android project is generated from the Capacitor platform package at setup time; it is not pre-generated in this source archive. An APK is not included.
+
+## BYOK multi-step editing agent
+
+The AI Chat panel includes **Execute complex task** and specialist-role selection. It can send a reduced-size current-canvas preview to configured vision-capable reasoning providers during Auto fallback, validates a bounded multi-step plan, then applies supported local operations in one undoable transaction. Generative image edits are inserted as separate layers; OpenAI, Gemini and compatible Custom endpoints have built-in edit adapters. Configure a separate text-capable **Agent reasoning model**; image models and reasoning models are not interchangeable. A selected model must support image input to interpret the preview. See [AI-AGENT-OPERATIONS.md](./AI-AGENT-OPERATIONS.md) and [PROFESSIONAL-TOOLS-STATUS.md](./PROFESSIONAL-TOOLS-STATUS.md) for provider support and remaining limitations.
+
+
+## Visual libraries and batch editing
+
+See [LIBRARY-BATCH-UPDATE.md](./LIBRARY-BATCH-UPDATE.md) for the generated sticker artwork, font/filter/effect/template library improvements, batch edit options and validation limits.
