@@ -3,16 +3,33 @@ import React, { useState } from 'react';
 /* ---------- Real photographic library samples ----------
    Bundled user-supplied photographs are used for filter, effect and template cards.
    They cover landscapes, food, interiors and animal portraits and work offline. */
-const PHOTO_SAMPLES = [
-  '/library-samples/beach.webp',
-  '/library-samples/burger.webp',
-  '/library-samples/cafe.webp',
-  '/library-samples/mountain.webp',
-  '/library-samples/cat.webp',
+const PHOTO_SAMPLES: { src: string; name: string }[] = [
+  { src: '/library-samples/portrait-01.webp', name: 'Portrait 01' },
+  { src: '/library-samples/portrait-02.webp', name: 'Portrait 02' },
+  { src: '/library-samples/portrait-03.webp', name: 'Portrait 03' },
+  { src: '/library-samples/portrait-04.webp', name: 'Portrait 04' },
+  { src: '/library-samples/cat.webp', name: 'Cat portrait' },
+  { src: '/library-samples/portrait-05.webp', name: 'Portrait 05' },
+  { src: '/library-samples/portrait-06.webp', name: 'Portrait 06' },
+  { src: '/library-samples/portrait-07.webp', name: 'Portrait 07' },
+  { src: '/library-samples/cafe.webp', name: 'Cafe interior' },
+  { src: '/library-samples/portrait-08.webp', name: 'Portrait 08' },
+  { src: '/library-samples/portrait-09.webp', name: 'Portrait 09' },
+  { src: '/library-samples/portrait-10.webp', name: 'Portrait 10' },
+  { src: '/library-samples/beach.webp', name: 'Tropical beach' },
+  { src: '/library-samples/portrait-11.webp', name: 'Portrait 11' },
+  { src: '/library-samples/portrait-12.webp', name: 'Portrait 12' },
+  { src: '/library-samples/portrait-13.webp', name: 'Portrait 13' },
+  { src: '/library-samples/mountain.webp', name: 'Mountain landscape' },
+  { src: '/library-samples/portrait-14.webp', name: 'Portrait 14' },
+  { src: '/library-samples/portrait-15.webp', name: 'Portrait 15' },
+  { src: '/library-samples/portrait-16.webp', name: 'Portrait 16' },
+  { src: '/library-samples/burger.webp', name: 'Food photography' },
+  { src: '/library-samples/portrait-17.webp', name: 'Portrait 17' },
 ];
-export const samplePhotoName = (k: number) =>
-  ['Tropical beach', 'Food photography', 'Cafe interior', 'Mountain landscape', 'Cat portrait'][((k % PHOTO_SAMPLES.length) + PHOTO_SAMPLES.length) % PHOTO_SAMPLES.length];
-const photoUrl = (k: number) => PHOTO_SAMPLES[((k % PHOTO_SAMPLES.length) + PHOTO_SAMPLES.length) % PHOTO_SAMPLES.length];
+const wrap = (k: number) => ((k % PHOTO_SAMPLES.length) + PHOTO_SAMPLES.length) % PHOTO_SAMPLES.length;
+export const samplePhotoName = (k: number) => PHOTO_SAMPLES[wrap(k)].name;
+const photoUrl = (k: number) => PHOTO_SAMPLES[wrap(k)].src;
 export const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
 
 export function Photo({ k, filter, children, className = '' }: { k: number; filter?: string; children?: React.ReactNode; className?: string }) {
@@ -167,7 +184,23 @@ export const stickerLook = (s: string) => {
 const STICKER_ASSETS: Record<string, string> = {
   '👑':'01.webp','❤️':'02.webp','🔥':'03.webp','⭐':'04.webp','✦':'05.webp','💎':'06.webp','🦋':'07.webp','🏅':'08.webp','🎁':'09.webp','🌹':'10.webp','🕶️':'11.webp','📸':'12.webp','✈️':'13.webp','📍':'14.webp','✨':'15.webp','💬':'16.webp','☕':'17.webp','🎵':'18.webp','😊':'19.webp','🌌':'20.webp'
 };
+/* Social-style icon stickers (original artwork, no platform logos). Exact label match.
+   To add one: draw or export a 512px transparent WebP into public/stickers/social/,
+   then add a line here with the exact label used in the sticker bank in App.tsx. */
+const SOCIAL_ASSETS: Record<string, string> = {
+  '▶ Subscribe': 'subscribe.webp',
+  '👍 Like': 'like.webp',
+  '↗ Share': 'share.webp',
+  '🔔 Notify': 'bell.webp',
+  'Hit Bell': 'bell.webp',
+  'Comment': 'comment.webp',
+  'Follow': 'follow.webp',
+  'Trending': 'trending.webp',
+  'Watch Now': 'watch.webp',
+  'LIVE': 'live.webp',
+};
 export const stickerAssetPath = (value: string) => {
+  if (SOCIAL_ASSETS[value]) return `/stickers/social/${SOCIAL_ASSETS[value]}`;
   const key = Object.keys(STICKER_ASSETS).find(k => value.includes(k));
   return key ? `/stickers/${STICKER_ASSETS[key]}` : undefined;
 };
