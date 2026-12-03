@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ImagePlus, Download, X, Loader2, Package } from 'lucide-react';
+import { ImagePlus, Download, X, Loader2, Package, Sparkles } from 'lucide-react';
+import { filterRecipe } from './looks';
 
 type Mode = 'long' | 'width' | 'height' | 'box' | 'percent' | 'fill';
 type Fmt = 'original' | 'image/png' | 'image/jpeg' | 'image/webp';
@@ -59,7 +60,7 @@ async function decode(file: File): Promise<ImageBitmap> {
 }
 
 // Halve repeatedly while far larger than the target, then one smooth final pass: sharper than a single huge downscale.
-function drawScaled(bmp: ImageBitmap, sx: number, sy: number, sw: number, sh: number, tw: number, th: number, flatten: boolean): HTMLCanvasElement {
+function drawScaled(bmp: ImageBitmap, sx: number, sy: number, sw: number, sh: number, tw: number, th: number, flatten: boolean, filter = 'none', temperature = 0): HTMLCanvasElement {
   let src: CanvasImageSource = bmp, rx = sx, ry = sy, rw = sw, rh = sh;
   while (rw / 2 >= tw && rh / 2 >= th) {
     const c = document.createElement('canvas');
@@ -74,7 +75,10 @@ function drawScaled(bmp: ImageBitmap, sx: number, sy: number, sw: number, sh: nu
   const ctx = out.getContext('2d')!;
   if (flatten) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tw, th); }
   ctx.imageSmoothingQuality = 'high';
+  ctx.filter = filter;
   ctx.drawImage(src, rx, ry, rw, rh, 0, 0, tw, th);
+  ctx.filter = 'none';
+  if (temperature) { ctx.globalCompositeOperation = 'soft-light'; ctx.fillStyle = temperature > 0 ? `rgba(255,145,55,${Math.min(.35,temperature/300)})` : `rgba(65,130,255,${Math.min(.35,-temperature/300)})`; ctx.fillRect(0,0,tw,th); ctx.globalCompositeOperation = 'source-over'; }
   return out;
 }
 
@@ -88,6 +92,10 @@ export default function BatchPanel() {
   const [noUp, setNoUp] = useState(true);
   const [fmt, setFmt] = useState<Fmt>('original');
   const [quality, setQuality] = useState(88);
+  const [batchFilter, setBatchFilter] = useState('Original');
+  const [batchExposure, setBatchExposure] = useState(0);
+  const [batchSaturation, setBatchSaturation] = useState(0);
+  const [batchTemperature, setBatchTemperature] = useState(0);
   const [suffix, setSuffix] = useState('-{w}x{h}');
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [msg, setMsg] = useState('');
@@ -98,6 +106,8 @@ export default function BatchPanel() {
   const urls = useRef<string[]>([]);
 
   useEffect(() => () => { urls.current.forEach(URL.revokeObjectURL); }, []);
+
+  const clearItems = () => { items.forEach(i => { if (i.url) URL.revokeObjectURL(i.url); }); urls.current = []; setItems([]); };
 
   const addFiles = async (list: FileList | File[]) => {
     const imgs = Array.from(list).filter((f) => f.type.startsWith('image/'));
@@ -155,6 +165,7 @@ export default function BatchPanel() {
       try {
         const type = outType(it.file);
         const { tw, th, crop } = target(it.w, it.h);
+        if (tw * th > 100_000_000) throw new Error('Output exceeds the 100 megapixel safety limit.');
         const bmp = await decode(it.file);
         let sx = 0, sy = 0, sw = bmp.width, sh = bmp.height;
         if (crop) {
@@ -162,7 +173,9 @@ export default function BatchPanel() {
           const cw = tw / k, ch = th / k;
           sx = (sw - cw) / 2; sy = (sh - ch) / 2; sw = cw; sh = ch;
         }
-        const canvas = drawScaled(bmp, sx, sy, sw, sh, tw, th, type === 'image/jpeg');
+        const recipe = filterRecipe(batchFilter);
+        const css = `brightness(${Math.max(1, (recipe.brightness ?? 100) + batchExposure)}%) contrast(${recipe.contrast ?? 100}%) saturate(${Math.max(0, (recipe.saturation ?? 100) + batchSaturation)}%)`;
+        const canvas = drawScaled(bmp, sx, sy, sw, sh, tw, th, type === 'image/jpeg', css, (recipe.temperature ?? 0) + batchTemperature);
         bmp.close();
         const blob: Blob | null = await new Promise((r) => canvas.toBlob(r, type, quality / 100));
         canvas.width = 0; canvas.height = 0;
@@ -174,6 +187,7 @@ export default function BatchPanel() {
         used.add(name.toLowerCase());
         total += blob.size;
         if (kind === 'files') { save(blob, name); await new Promise((r) => setTimeout(r, 250)); }
+        else if (total > 256 * 1024 * 1024) { cancel.current = true; out.length = 0; setMsg('ZIP would exceed the 256 MB safe limit. Export fewer photos or use smaller dimensions.'); }
         else out.push({ name, data: new Uint8Array(await blob.arrayBuffer()) });
         setItems((p) => p.map((i) => (i.id === it.id ? { ...i, state: 'done', out: `${tw}×${th}`, bytes: blob.size } : i)));
       } catch {
@@ -184,10 +198,10 @@ export default function BatchPanel() {
       await new Promise((r) => setTimeout(r, 0));
     }
     if (kind === 'zip' && out.length && !cancel.current) {
-      if (total > 1.9e9) setMsg('That batch is too large for one ZIP. Try fewer photos or a smaller size.');
+      if (total > 256 * 1024 * 1024) setMsg('That batch is too large for one ZIP. Try fewer photos or a smaller size.');
       else save(makeZip(out), `kromavex-batch-${out.length}-photos.zip`);
     }
-    setMsg(cancel.current ? 'Stopped.' : failed ? `Done with ${failed} failed. Total ${kb(total)}.` : `Done. ${items.length} photo${items.length > 1 ? 's' : ''}, ${kb(total)} total.`);
+    setMsg(total > 256 * 1024 * 1024 ? 'ZIP would exceed the 256 MB safe limit. Export fewer photos or use smaller dimensions.' : cancel.current ? 'Stopped.' : failed ? `Done with ${failed} failed. Total ${kb(total)}.` : `Done. ${items.length} photo${items.length > 1 ? 's' : ''}, ${kb(total)} total.`);
     setProgress(null);
   };
 
@@ -199,27 +213,28 @@ export default function BatchPanel() {
     <div className={'panel batch' + (over ? ' over' : '')}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); if (e.dataTransfer.files.length) void addFiles(e.dataTransfer.files); }}>
-      {items.length > 0 && <button className="secondary wide" disabled={busy} onClick={() => fileRef.current?.click()}><ImagePlus size={16} /> Add photos</button>}
+      {items.length > 0 && <button className="secondary wide" disabled={busy || items.length>=MAX_ITEMS} onClick={() => fileRef.current?.click()}><ImagePlus size={16} /> Add photos</button>}
       <input ref={fileRef} type="file" accept="image/*" multiple hidden onChange={(e) => { if (e.target.files) void addFiles(e.target.files); e.target.value = ''; }} />
 
       {!items.length ? (
         <button className="empty-add" onClick={() => fileRef.current?.click()}><ImagePlus size={22} /><span>Add photos</span></button>
       ) : (
         <>
-          <div className="batch-bar"><b>{items.length} photo{items.length > 1 ? 's' : ''}</b><button disabled={busy} onClick={() => setItems([])}>Clear all</button></div>
+          <div className="batch-bar"><b>{items.length} photo{items.length > 1 ? 's' : ''}</b><button disabled={busy} onClick={clearItems}>Clear all</button></div>
           <div className="batch-list">
             {items.map((i) => (
               <div className={'batch-item ' + i.state} key={i.id}>
                 <img src={i.url} alt="" loading="lazy" />
                 <div><b title={i.file.name}>{i.file.name}</b>
                   <small>{i.w}×{i.h}{i.out ? ` → ${i.out} · ${kb(i.bytes || 0)}` : (() => { const t = target(i.w, i.h); return ` → ${t.tw}×${t.th}`; })()}{i.state === 'error' ? ' · failed' : ''}</small></div>
-                <button aria-label="Remove" disabled={busy} onClick={() => setItems((p) => p.filter((x) => x.id !== i.id))}><X size={15} /></button>
+                <button aria-label="Remove" disabled={busy} onClick={() => { URL.revokeObjectURL(i.url); urls.current = urls.current.filter(u => u !== i.url); setItems((p) => p.filter((x) => x.id !== i.id)); }}><X size={15} /></button>
               </div>
             ))}
           </div>
         </>
       )}
 
+      <section className="batch-edit"><div className="batch-edit-head"><Sparkles size={16}/><b>Apply edits to every photo</b></div><label>Filter preset<select value={batchFilter} disabled={busy} onChange={e=>setBatchFilter(e.target.value)}>{['Original','Cinematic','Warm Glow','Golden Hour','Cool Blue','Vivid','Matte','B&W','Vintage','Noir','Pastel','Teal & Orange','Film Classic','Dreamy'].map(v=><option key={v}>{v}</option>)}</select></label><div className="batch-sliders"><label>Exposure <input type="range" min={-60} max={60} value={batchExposure} disabled={busy} onChange={e=>setBatchExposure(+e.target.value)}/><small>{batchExposure}</small></label><label>Saturation <input type="range" min={-100} max={100} value={batchSaturation} disabled={busy} onChange={e=>setBatchSaturation(+e.target.value)}/><small>{batchSaturation}</small></label><label>Temperature <input type="range" min={-100} max={100} value={batchTemperature} disabled={busy} onChange={e=>setBatchTemperature(+e.target.value)}/><small>{batchTemperature}</small></label></div></section>
       <div className="chips">{chips.map(([m, label]) => <button key={m} className={mode === m ? 'chosen' : ''} disabled={busy} onClick={() => setMode(m)}>{label}</button>)}</div>
       <div className="converter-dimensions">
         {mode === 'long' && <label>Longest edge (px)<input type="number" min="1" max={MAX_SIDE} value={long} onChange={(e) => setLong(e.target.value)} /></label>}

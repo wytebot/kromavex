@@ -173,30 +173,54 @@ export const stickerLook = (s: string) => {
   const b = BADGES[hash(s) % BADGES.length];
   return { badge: true, c1: b[0], c2: b[1], fg: b[2] };
 };
+
+const STICKER_ASSETS: Record<string, string> = {
+  '👑':'01.webp','❤️':'02.webp','🔥':'03.webp','⭐':'04.webp','✦':'05.webp','💎':'06.webp','🦋':'07.webp','🏅':'08.webp','🎁':'09.webp','🌹':'10.webp','🕶️':'11.webp','📸':'12.webp','✈️':'13.webp','📍':'14.webp','✨':'15.webp','💬':'16.webp','☕':'17.webp','🎵':'18.webp','😊':'19.webp','🌌':'20.webp'
+};
+export const stickerAssetPath = (value: string) => {
+  const key = Object.keys(STICKER_ASSETS).find(k => value.includes(k));
+  return key ? `/stickers/${STICKER_ASSETS[key]}` : undefined;
+};
+
 export function StickerChip({ s }: { s: string }) {
+  const asset = stickerAssetPath(s);
+  if (asset) return <img className="sticker-image" src={asset} alt={s} loading="lazy" />;
   const l = stickerLook(s);
   if (!l.badge) return <span className="stk-emoji">{s}</span>;
   return <span className="stk-badge" style={{ background: `linear-gradient(135deg, ${l.c1}, ${l.c2})`, color: l.fg }}>{s}</span>;
 }
 
 /* ---------- Templates ---------- */
-const TEMPLATE_FONTS = ['Georgia', 'Impact', 'Arial', 'Trebuchet MS', 'Times New Roman', 'Verdana', 'Courier New'];
-export const templateSpec = (name: string, idx: number) => ({
-  x: idx % 2 === 0 ? 0 : -35,
-  y: idx % 3 === 0 ? -300 : -255,
-  color: idx % 3 === 0 ? '#f5d58b' : idx % 3 === 1 ? '#e7f0ff' : '#ffffff',
-  font: TEMPLATE_FONTS[idx % TEMPLATE_FONTS.length],
-  size: idx % 4 === 0 ? 82 : idx % 4 === 1 ? 58 : 68,
-  title: name.toUpperCase(),
-});
+const TEMPLATE_FONTS = ['Impact', 'Georgia', 'Arial', 'Times New Roman', 'Courier New', 'Trebuchet MS', 'Verdana', 'Palatino Linotype'];
+const TEMPLATE_PALETTES = [
+  ['#fff4d6','#f4b84a'], ['#ffffff','#9bd8ff'], ['#ffe4e8','#ff6384'], ['#fff3d5','#e7a33e'],
+  ['#e9f5ff','#65b8ff'], ['#f7f0ff','#b38aff'], ['#ffffff','#63d2c2'], ['#fdf2e8','#d88f65']
+];
+export const templateSpec = (name: string, idx: number) => {
+  const style = idx % 8, palette = TEMPLATE_PALETTES[style];
+  return {
+    x: style === 1 || style === 4 ? -105 : style === 3 ? 80 : 0,
+    y: style === 0 || style === 3 ? -300 : style === 5 ? -210 : -255,
+    color: palette[0], accent: palette[1],
+    font: TEMPLATE_FONTS[style],
+    size: style === 0 || style === 3 ? 88 : style === 1 ? 58 : style === 4 ? 66 : 72,
+    bold: [0,2,3,4,6].includes(style), italic: [1,5,7].includes(style),
+    align: style === 1 || style === 4 ? 'left' as const : 'center' as const,
+    title: name.toUpperCase(),
+    tag: style === 2 ? 'JUST FOR YOU' : style === 3 ? 'LIMITED EDITION' : style === 4 ? 'FEATURED STORY' : style === 6 ? 'NEW COLLECTION' : 'KROMAVEX STUDIO'
+  };
+};
 export function TemplateSample({ name, idx, k }: { name: string; idx: number; k: number }) {
   const t = templateSpec(name, idx);
   const fit = Math.min(1, 1000 / (t.title.length * t.size * .6));
+  const left = t.align === 'left' ? '12%' : '50%';
   return (
-    <Photo k={k} className="tpl">
-      <i className="ov" style={{ background: 'linear-gradient(180deg, rgba(8,9,14,.55), rgba(8,9,14,.25) 50%, rgba(8,9,14,.6))' }} />
-      <span className="tpl-title" style={{ left: `${50 + t.x / 12}%`, top: `${50 + t.y / 9}%`, color: t.color, fontFamily: `"${t.font}", sans-serif`, fontSize: `${(t.size * fit) / 12}cqw` }}>{t.title}</span>
-      <span className="tpl-sub" style={{ top: `${50 + 315 / 9}%`, fontSize: `${30 / 12}cqw` }}>ADD YOUR MESSAGE HERE</span>
+    <Photo k={k} className={'tpl tpl-style-' + (idx % 8)}>
+      <i className="ov" style={{ background: `linear-gradient(180deg, rgba(8,9,14,.62), rgba(8,9,14,.10) 42%, rgba(8,9,14,.72)), linear-gradient(135deg, ${t.accent}22, transparent 65%)` }} />
+      <span className="tpl-kicker" style={{ left, color: t.accent, textAlign: t.align }}>{t.tag}</span>
+      <i className="tpl-accent" style={{ left, background: t.accent, width: `${idx % 3 === 0 ? 34 : 22}%` }} />
+      <span className="tpl-title" style={{ left, top: `${50 + t.y / 9}%`, color: t.color, fontFamily: `"${t.font}", sans-serif`, fontWeight: t.bold ? 900 : 500, fontStyle: t.italic ? 'italic' : 'normal', textAlign: t.align, fontSize: `${(t.size * fit) / 12}cqw` }}>{t.title}</span>
+      <span className="tpl-sub" style={{ left, top: `${50 + 315 / 9}%`, textAlign: t.align, fontSize: `${30 / 12}cqw` }}>YOUR MESSAGE • YOUR STORY</span>
     </Photo>
   );
 }
