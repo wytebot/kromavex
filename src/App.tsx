@@ -263,7 +263,6 @@ export default function App(){
  const PERKS=['Every filter, effect and sticker','Curves, colour mixer, retouch','Frames, grain, fade, text outlines','Perspective fix and batch resize','Export without watermark','AI tools stay free'];
  const labelOf=(t:string)=>MORE.find(m=>m[0]===t)?.[1]||t;
  const secondary=MORE.some(m=>m[0]===tab);
- const photoK=(name:string)=>hash(name)%10;
  const go=(name:string)=>{if(PRO_TOOLS.includes(name)&&ent.locked('tool:'+name)){void gate('tool:'+name).then(ok=>{if(ok)enter(name);});return;}enter(name);};
  const enter=(name:string)=>{setTab(name);setSheetOpen(true);setQuery('');setSearchOpen(false);setCategory(name==='Stickers'?'Popular':'All');if(name!=='Mask')setMaskMode(false);else setMaskErase(active?.kind!=='adjustment');if(name!=='Retouch')setRetouchMode(null);if(name!=='Crop')setPerspEdit(false);};
  const openTool=(name:string)=>{if(layers.length){setScreen('editor');go(name);}else{pendingTool.current=name;fileRef.current?.click();}};
@@ -295,11 +294,11 @@ export default function App(){
   </div>}
   {tab==='Filters'&&<div className="panel">
    {searchRow(filterGroups,category,setCategory)}
-   <div className="strip">{filtered(allFilters).filter(f=>inGroup(f,category,'filter')).map(f=><button key={f} className={'tile'+(tgt?.filter===f?' on':'')} onClick={()=>void applyFilter(f)}><FilterSample name={f} k={photoK(f)}/>{crown(proFilter(f)&&ent.locked('filter:'+f))}<b>{f}</b></button>)}</div>
+   <div className="strip">{filtered(allFilters).filter(f=>inGroup(f,category,'filter')).map((f,i)=><button key={f} className={'tile'+(tgt?.filter===f?' on':'')} onClick={()=>void applyFilter(f)}><FilterSample name={f} k={i}/>{crown(proFilter(f)&&ent.locked('filter:'+f))}<b>{f}</b></button>)}</div>
   </div>}
   {tab==='Effects'&&<div className="panel">
    {searchRow(effectGroups,category,setCategory)}
-   <div className="strip"><button className={'tile'+(effectTarget&&!effectTarget.effect?' on':'')} onClick={()=>effectTarget&&update(effectTarget.id,{effect:undefined,effectAmount:100,blur:0,vignette:0})}><span className="smp none"><X size={20}/></span><b>None</b></button>{filtered(allEffects).filter(f=>inGroup(f,category,'effect')).map(f=><button key={f} className={'tile'+(effectTarget?.effect===f?' on':'')} onClick={()=>void applyEffect(f)}><EffectSample name={f} n={Math.max(0,allEffects.indexOf(f))} k={photoK(f)}/>{crown(proEffect(f)&&ent.locked('effect:'+f))}<b>{f}</b></button>)}</div>{effectTarget?.effect&&<div className="controls">{sliderRow('Effect strength',0,100,effectTarget.effectAmount??70,n=>tweak(effectTarget.id,{effectAmount:n}),'%')}<button className="secondary wide" onClick={()=>update(effectTarget.id,{effect:undefined,effectAmount:100})}>Remove effect</button></div>}
+   <div className="strip"><button className={'tile'+(effectTarget&&!effectTarget.effect?' on':'')} onClick={()=>effectTarget&&update(effectTarget.id,{effect:undefined,effectAmount:100,blur:0,vignette:0})}><span className="smp none"><X size={20}/></span><b>None</b></button>{filtered(allEffects).filter(f=>inGroup(f,category,'effect')).map((f,i)=><button key={f} className={'tile'+(effectTarget?.effect===f?' on':'')} onClick={()=>void applyEffect(f)}><EffectSample name={f} n={Math.max(0,allEffects.indexOf(f))} k={i}/>{crown(proEffect(f)&&ent.locked('effect:'+f))}<b>{f}</b></button>)}</div>{effectTarget?.effect&&<div className="controls">{sliderRow('Effect strength',0,100,effectTarget.effectAmount??70,n=>tweak(effectTarget.id,{effectAmount:n}),'%')}<button className="secondary wide" onClick={()=>update(effectTarget.id,{effect:undefined,effectAmount:100})}>Remove effect</button></div>}
   </div>}
   {tab==='Stickers'&&<div className="panel">
    {searchRow(stickerCats,category,setCategory)}
@@ -324,7 +323,7 @@ export default function App(){
   </div>}
   {tab==='Templates'&&<div className="panel">
    {searchRow(templateGroups,templateCategory,setTemplateCategory)}
-   <div className="tpl-grid">{filtered(allTemplates).filter(t=>templateCategory==='All'||templateGroup(t)===templateCategory).map(t=><button key={t} className="tpl-card" onClick={()=>applyTemplate(t)}><TemplateSample name={t} idx={allTemplates.indexOf(t)} k={photoK(t)}/><b>{t}</b></button>)}</div>
+   <div className="tpl-grid">{filtered(allTemplates).filter(t=>templateCategory==='All'||templateGroup(t)===templateCategory).map((t,i)=><button key={t} className="tpl-card" onClick={()=>applyTemplate(t)}><TemplateSample name={t} idx={allTemplates.indexOf(t)} k={i}/><b>{t}</b></button>)}</div>
   </div>}
   {tab==='Crop'&&<div className="panel">
    <div className="tiles four">{ratios.map(([n,r])=>{const rr=r||4/3,w=rr>=1?26:26*rr,h=rr>=1?26/rr:26;return <button key={n} className={'tool'+((selectedImage?.cropAspect||null)===r?' on':'')} onClick={()=>applyCrop(r)}><span className="ratio-box"><i style={{width:w,height:h}}/></span><span>{n}</span></button>;})}</div>

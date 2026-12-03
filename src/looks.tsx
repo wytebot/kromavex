@@ -1,35 +1,25 @@
 import React, { useState } from 'react';
 
-/* ---------- Sample photos ----------
-   Random photos (seeded per session) with a built-in painted scene as the offline fallback. */
-const PALETTES = [
-  ['#1b2a49', '#f2994a', '#f7d794'], ['#0f2027', '#2c5364', '#f5b971'], ['#3a1c71', '#d76d77', '#ffaf7b'],
-  ['#134e5e', '#71b280', '#f6e7b4'], ['#232526', '#8e6b4f', '#e9c9a0'], ['#0b486b', '#f56217', '#ffd29d'],
-  ['#41295a', '#2f0743', '#f8a5c2'], ['#355c7d', '#c06c84', '#f8b195'],
+/* ---------- Real photographic library samples ----------
+   Bundled user-supplied photographs are used for filter, effect and template cards.
+   They cover landscapes, food, interiors and animal portraits and work offline. */
+const PHOTO_SAMPLES = [
+  '/library-samples/beach.webp',
+  '/library-samples/burger.webp',
+  '/library-samples/cafe.webp',
+  '/library-samples/mountain.webp',
+  '/library-samples/cat.webp',
 ];
-const sceneCache = new Map<number, string>();
-export const scene = (i: number) => {
-  const k = i % PALETTES.length;
-  let v = sceneCache.get(k);
-  if (!v) {
-    const [a, b, c] = PALETTES[k];
-    const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' preserveAspectRatio='xMidYMid slice'><defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${a}'/><stop offset='.62' stop-color='${b}'/><stop offset='1' stop-color='${c}'/></linearGradient></defs><rect width='120' height='120' fill='url(#g)'/><circle cx='${40 + (k * 13) % 50}' cy='54' r='14' fill='${c}' opacity='.9'/><path d='M0 92 Q30 62 60 86 T120 78 V120 H0Z' fill='${a}' opacity='.85'/><path d='M0 106 Q40 86 80 104 T120 98 V120 H0Z' fill='#0b0c10' opacity='.55'/></svg>`;
-    v = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
-    sceneCache.set(k, v);
-  }
-  return v;
-};
-const BASE = Math.floor(Math.random() * 9000);
-const POOL = 10;
-const photoUrl = (k: number) => `https://picsum.photos/seed/kv${BASE + (k % POOL)}/240/240`;
+export const samplePhotoName = (k: number) =>
+  ['Tropical beach', 'Food photography', 'Cafe interior', 'Mountain landscape', 'Cat portrait'][((k % PHOTO_SAMPLES.length) + PHOTO_SAMPLES.length) % PHOTO_SAMPLES.length];
+const photoUrl = (k: number) => PHOTO_SAMPLES[((k % PHOTO_SAMPLES.length) + PHOTO_SAMPLES.length) % PHOTO_SAMPLES.length];
 export const hash = (s: string) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
 
 export function Photo({ k, filter, children, className = '' }: { k: number; filter?: string; children?: React.ReactNode; className?: string }) {
-  const [bad, setBad] = useState(false);
   return (
-    <span className={'smp ' + className}>
-      <span className="smp-in" style={{ backgroundImage: scene(k), filter }}>
-        {!bad && <img src={photoUrl(k)} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={() => setBad(true)} />}
+    <span className={'smp ' + className} data-sample-photo={samplePhotoName(k)}>
+      <span className="smp-in" style={{ backgroundImage: 'none', filter }}>
+        <img src={photoUrl(k)} alt={samplePhotoName(k)} loading="lazy" draggable={false} />
       </span>
       {children}
     </span>
