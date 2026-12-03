@@ -4,24 +4,92 @@
   "remotePlaceholders": false,
   "samples": [
     {
-      "file": "beach.webp",
-      "subject": "Tropical beach"
+      "file": "portrait-01.webp",
+      "subject": "Portrait 01"
     },
     {
-      "file": "burger.webp",
-      "subject": "Food photography"
+      "file": "portrait-02.webp",
+      "subject": "Portrait 02"
+    },
+    {
+      "file": "portrait-03.webp",
+      "subject": "Portrait 03"
+    },
+    {
+      "file": "portrait-04.webp",
+      "subject": "Portrait 04"
+    },
+    {
+      "file": "cat.webp",
+      "subject": "Cat portrait"
+    },
+    {
+      "file": "portrait-05.webp",
+      "subject": "Portrait 05"
+    },
+    {
+      "file": "portrait-06.webp",
+      "subject": "Portrait 06"
+    },
+    {
+      "file": "portrait-07.webp",
+      "subject": "Portrait 07"
     },
     {
       "file": "cafe.webp",
       "subject": "Cafe interior"
     },
     {
+      "file": "portrait-08.webp",
+      "subject": "Portrait 08"
+    },
+    {
+      "file": "portrait-09.webp",
+      "subject": "Portrait 09"
+    },
+    {
+      "file": "portrait-10.webp",
+      "subject": "Portrait 10"
+    },
+    {
+      "file": "beach.webp",
+      "subject": "Tropical beach"
+    },
+    {
+      "file": "portrait-11.webp",
+      "subject": "Portrait 11"
+    },
+    {
+      "file": "portrait-12.webp",
+      "subject": "Portrait 12"
+    },
+    {
+      "file": "portrait-13.webp",
+      "subject": "Portrait 13"
+    },
+    {
       "file": "mountain.webp",
       "subject": "Mountain landscape"
     },
     {
-      "file": "cat.webp",
-      "subject": "Cat portrait"
+      "file": "portrait-14.webp",
+      "subject": "Portrait 14"
+    },
+    {
+      "file": "portrait-15.webp",
+      "subject": "Portrait 15"
+    },
+    {
+      "file": "portrait-16.webp",
+      "subject": "Portrait 16"
+    },
+    {
+      "file": "burger.webp",
+      "subject": "Food photography"
+    },
+    {
+      "file": "portrait-17.webp",
+      "subject": "Portrait 17"
     }
   ]
 }
