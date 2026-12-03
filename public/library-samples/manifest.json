@@ -1,0 +1,27 @@
+{
+  "purpose": "Real photographic previews for KromaVex filter, effect and template libraries",
+  "offline": true,
+  "remotePlaceholders": false,
+  "samples": [
+    {
+      "file": "beach.webp",
+      "subject": "Tropical beach"
+    },
+    {
+      "file": "burger.webp",
+      "subject": "Food photography"
+    },
+    {
+      "file": "cafe.webp",
+      "subject": "Cafe interior"
+    },
+    {
+      "file": "mountain.webp",
+      "subject": "Mountain landscape"
+    },
+    {
+      "file": "cat.webp",
+      "subject": "Cat portrait"
+    }
+  ]
+}
