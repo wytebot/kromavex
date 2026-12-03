@@ -27,10 +27,20 @@
 
 ## Real photo sample pack
 
-- `public/library-samples/beach.webp`
-- `public/library-samples/burger.webp`
-- `public/library-samples/cafe.webp`
-- `public/library-samples/mountain.webp`
-- `public/library-samples/cat.webp`
+Filter, effect and template cards rotate through 22 bundled photographs:
 
-The images are bundled locally and rotated deterministically through library cards. Card overlays and CSS image treatments are applied above the actual photographs. These are preview assets and are not automatically inserted into user projects.
+- 17 street and studio portraits (`public/library-samples/portrait-01.webp` to `portrait-17.webp`, 800 px square WebP)
+- 5 retained originals placed every fourth slot: `cat.webp`, `cafe.webp`, `beach.webp`, `mountain.webp`, `burger.webp`
+
+The rotation is defined in `PHOTO_SAMPLES` in `src/looks.tsx`, and `public/library-samples/manifest.json` lists the same order. The photos are preview assets and are not automatically inserted into user projects.
+
+## Not yet done
+
+- Stickers are still the original generated illustration pack. Professional packs (for example CapCut's) are proprietary and cannot be bundled without a license; use licensed or original art instead.
+- Fonts need `npm run fonts` in a networked environment before the font list shows real families.
+
+## Social icon stickers
+
+- Nine original icon stickers in `public/stickers/social/`: Subscribe, Like, Share, Bell, Comment, Follow, Trending, Watch Now, LIVE. They are generated artwork with no platform logos or trademarks.
+- Labels map to files in `SOCIAL_ASSETS` in `src/looks.tsx` by exact text match. The import sanitizer in `src/App.tsx` accepts `/stickers/social/<name>.webp` paths, so saved projects keep these layers.
+- To add more: export a 512 px transparent WebP into `public/stickers/social/`, add a line to `SOCIAL_ASSETS`, and add the label to the sticker bank.
